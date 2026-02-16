@@ -14,11 +14,13 @@ const { uploadAvatar, uploadPostMedia, uploadSingleMedia, uploadMessageMedia } =
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 router.post('/auth/register', authCtrl.register);
 router.post('/auth/login', authCtrl.login);
+router.post('/auth/google', authCtrl.googleAuth);
 router.post('/auth/refresh', authCtrl.refreshToken);
 router.post('/auth/logout', protect, authCtrl.logout);
 router.post('/auth/send-otp', authCtrl.sendOTP);
 router.post('/auth/verify-otp', authCtrl.verifyOTP);
 router.post('/auth/forgot-password', authCtrl.forgotPassword);
+router.post('/auth/reset-password-otp', authCtrl.resetPasswordWithOTP);
 router.post('/auth/reset-password/:token', authCtrl.resetPassword);
 router.get('/auth/me', protect, authCtrl.getMe);
 router.put('/auth/profile', protect, uploadAvatar, authCtrl.updateProfile);

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/api_service.dart';
+import '../services/google_signin_service.dart';
 import '../services/socket_service.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -85,22 +86,54 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String username, String email, String password, String displayName) async {
+  Future<bool> signInWithGoogle() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final res = await _api.register({
+      final googleService = GoogleSignInService();
+      final googleAccount = await googleService.signIn();
+
+      if (googleAccount == null) {
+        _error = 'Google Sign-In was cancelled';
+        notifyListeners();
+        return false;
+      }
+
+      final authentication = await googleAccount.authentication;
+      final res = await _api.googleAuth(authentication.idToken ?? '');
+      await _saveTokens(res);
+      _user = res['user'];
+      _status = AuthStatus.authenticated;
+      _socket?.connect();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = _parseError(e);
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> register(String username, String email, String password,
+      String displayName) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _api.register({
         'username': username,
         'email': email,
         'password': password,
         'displayName': displayName,
       });
-      await _saveTokens(res);
-      _user = res['user'];
-      _status = AuthStatus.authenticated;
-      notifyListeners();
+
+      // Don't log in automatically - user needs to verify email first
       return true;
     } catch (e) {
       _error = _parseError(e);
@@ -135,6 +168,84 @@ class AuthController extends ChangeNotifier {
       _user = res['user'];
       notifyListeners();
     } catch (_) {}
+  }
+
+  Future<bool> resetPassword(String email) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _api.forgotPassword(email);
+      return true;
+    } catch (e) {
+      _error = _parseError(e);
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> sendOTP(String email) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _api.sendOTP(email);
+      return true;
+    } catch (e) {
+      _error = _parseError(e);
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> verifyOTP(String email, String otp) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final res = await _api.verifyOTP(email, otp);
+      await _saveTokens(res);
+      _user = res['user'];
+      _status = AuthStatus.authenticated;
+      _socket?.connect();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = _parseError(e);
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> resetPasswordWithOTP(
+      String email, String otp, String newPassword) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _api.resetPasswordWithOTP(email, otp, newPassword);
+      return true;
+    } catch (e) {
+      _error = _parseError(e);
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> _saveTokens(Map<String, dynamic> res) async {

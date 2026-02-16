@@ -5,6 +5,7 @@ import 'controllers/auth_controller.dart';
 import 'controllers/app_controllers.dart';
 import 'services/api_service.dart';
 import 'services/socket_service.dart';
+import 'services/google_signin_service.dart';
 import 'theme/app_theme.dart';
 import 'views/auth/auth_screen.dart';
 import 'views/home/home_view.dart';
@@ -27,6 +28,7 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
   ApiService().init();
+  GoogleSignInService().initialize();
   runApp(const LinkUpApp());
 }
 
@@ -145,7 +147,9 @@ class _MainScaffold extends StatelessWidget {
     ExploreView(),
     SizedBox.shrink(), // Create post placeholder
     NotificationsView(),
-    ProfileView(),
+    ProfileView(
+      username: 'John Doe',
+    ),
   ];
 
   @override
@@ -156,7 +160,11 @@ class _MainScaffold extends StatelessWidget {
           backgroundColor: LinkUpColors.bg,
           extendBody: true,
           body: IndexedStack(
-            index: nav.index == 2 ? 0 : nav.index > 2 ? nav.index - 1 : nav.index,
+            index: nav.index == 2
+                ? 0
+                : nav.index > 2
+                    ? nav.index - 1
+                    : nav.index,
             children: [
               const HomeView(),
               const ExploreView(),
@@ -221,14 +229,28 @@ class _LinkUpBottomNav extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home,
-                        index: 0, currentIndex: index, onTap: onTap),
-                    _NavItem(icon: Icons.search, activeIcon: Icons.search,
-                        index: 1, currentIndex: index, onTap: onTap),
+                    _NavItem(
+                        icon: Icons.home_outlined,
+                        activeIcon: Icons.home,
+                        index: 0,
+                        currentIndex: index,
+                        onTap: onTap),
+                    _NavItem(
+                        icon: Icons.search,
+                        activeIcon: Icons.search,
+                        index: 1,
+                        currentIndex: index,
+                        onTap: onTap),
                     _CreateButton(onTap: () => onTap(2)),
-                    _NavItem(icon: Icons.favorite_border, activeIcon: Icons.favorite,
-                        index: 3, currentIndex: index, onTap: onTap, badge: notif.unreadCount),
-                    _ProfileNavItem(index: 4, currentIndex: index, onTap: onTap),
+                    _NavItem(
+                        icon: Icons.favorite_border,
+                        activeIcon: Icons.favorite,
+                        index: 3,
+                        currentIndex: index,
+                        onTap: onTap,
+                        badge: notif.unreadCount),
+                    _ProfileNavItem(
+                        index: 4, currentIndex: index, onTap: onTap),
                   ],
                 ),
               ),
@@ -270,7 +292,9 @@ class _NavItem extends StatelessWidget {
           children: [
             Icon(
               isSelected ? activeIcon : icon,
-              color: isSelected ? LinkUpColors.primary : LinkUpColors.textSecondary,
+              color: isSelected
+                  ? LinkUpColors.primary
+                  : LinkUpColors.textSecondary,
               size: 26,
             ),
             if (badge > 0)
@@ -290,7 +314,10 @@ class _NavItem extends StatelessWidget {
                   child: Center(
                     child: Text(
                       badge > 9 ? '9+' : '$badge',
-                      style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -336,12 +363,15 @@ class _ProfileNavItem extends StatelessWidget {
   final int index;
   final int currentIndex;
   final ValueChanged<int> onTap;
-  const _ProfileNavItem({required this.index, required this.currentIndex, required this.onTap});
+  const _ProfileNavItem(
+      {required this.index, required this.currentIndex, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final isSelected = currentIndex == index;
-    final avatar = context.watch<AuthController>().user?['avatar']?['url'] as String? ?? '';
+    final avatar =
+        context.watch<AuthController>().user?['avatar']?['url'] as String? ??
+            '';
 
     return GestureDetector(
       onTap: () => onTap(index),
@@ -362,11 +392,15 @@ class _ProfileNavItem extends StatelessWidget {
           ),
           child: ClipOval(
             child: avatar.isNotEmpty
-                ? Image.network(avatar, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 18))
+                ? Image.network(avatar,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.person, size: 18))
                 : Icon(
                     isSelected ? Icons.person : Icons.person_outline,
-                    color: isSelected ? LinkUpColors.primary : LinkUpColors.textSecondary,
+                    color: isSelected
+                        ? LinkUpColors.primary
+                        : LinkUpColors.textSecondary,
                     size: 22,
                   ),
           ),

@@ -4,31 +4,32 @@ import 'package:google_fonts/google_fonts.dart';
 
 class LinkUpColors {
   // ─── Brand Colors ─────────────────────────────────────────────────────────
-  static const Color primary = Color(0xFF6C63FF);         // Electric violet
+  static const Color primary = Color(0xFF6C63FF); // Electric violet
   static const Color primaryLight = Color(0xFF9B95FF);
   static const Color primaryDark = Color(0xFF4B44CC);
-  static const Color secondary = Color(0xFF00D4AA);        // Teal accent
-  static const Color tertiary = Color(0xFFFF6B6B);         // Coral
+  static const Color secondary = Color(0xFF00D4AA); // Teal accent
+  static const Color tertiary = Color(0xFFFF6B6B); // Coral
 
   // ─── Gradient Stops ───────────────────────────────────────────────────────
-  static const Color gradientA = Color(0xFF6C63FF);        // Violet
-  static const Color gradientB = Color(0xFFE040FB);        // Magenta
-  static const Color gradientC = Color(0xFFFF6B6B);        // Coral
-  static const Color gradientD = Color(0xFFFFB347);        // Amber
+  static const Color gradientA = Color(0xFF6C63FF); // Violet
+  static const Color gradientB = Color(0xFFE040FB); // Magenta
+  static const Color gradientC = Color(0xFFFF6B6B); // Coral
+  static const Color gradientD = Color(0xFFFFB347); // Amber
 
   // ─── Background System ────────────────────────────────────────────────────
-  static const Color bg = Color(0xFF0A0A0F);               // Near black
-  static const Color surface = Color(0xFF13131A);          // Dark surface
-  static const Color surfaceVariant = Color(0xFF1C1C28);   // Card bg
-  static const Color surfaceHigh = Color(0xFF252535);      // Elevated
+  static const Color bg = Color(0xFF0A0A0F); // Near black
+  static const Color surface = Color(0xFF13131A); // Dark surface
+  static const Color surfaceVariant = Color(0xFF1C1C28); // Card bg
+  static const Color surfaceHigh = Color(0xFF252535); // Elevated
 
   // ─── Text ─────────────────────────────────────────────────────────────────
-  static const Color textPrimary = Color(0xFFF0F0FF);      // Near white with blue tint
+  static const Color textPrimary =
+      Color(0xFFF0F0FF); // Near white with blue tint
   static const Color textSecondary = Color(0xFF8A8AAA);
   static const Color textTertiary = Color(0xFF4A4A6A);
 
   // ─── Functional ───────────────────────────────────────────────────────────
-  static const Color like = Color(0xFFFF4D6D);             // Hot pink-red
+  static const Color like = Color(0xFFFF4D6D); // Hot pink-red
   static const Color link = Color(0xFF6C63FF);
   static const Color success = Color(0xFF00D4AA);
   static const Color warning = Color(0xFFFFB347);
@@ -135,10 +136,11 @@ class LinkUpTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
-      cardTheme: CardTheme(
+      cardTheme: const CardThemeData(
         color: LinkUpColors.surfaceVariant,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16))),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -147,7 +149,8 @@ class LinkUpTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
-        hintStyle: GoogleFonts.poppins(color: LinkUpColors.textTertiary, fontSize: 14),
+        hintStyle:
+            GoogleFonts.poppins(color: LinkUpColors.textTertiary, fontSize: 14),
       ),
       dividerTheme: const DividerThemeData(
         color: LinkUpColors.divider,

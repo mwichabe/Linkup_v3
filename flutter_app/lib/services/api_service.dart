@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
-  static const String _baseUrl = 'http://10.0.2.2:5000/api'; // Android emulator
+  static const String _baseUrl = 'https://linkupv3-backend.onrender.com/api';
   // static const String _baseUrl = 'http://localhost:5000/api'; // iOS simulator
   // static const String _baseUrl = 'https://api.linkup.app/api'; // Production
 
@@ -36,7 +36,11 @@ class ApiService {
       _post('/auth/register', data);
 
   Future<Map<String, dynamic>> login(String emailOrUsername, String password) =>
-      _post('/auth/login', {'emailOrUsername': emailOrUsername, 'password': password});
+      _post('/auth/login',
+          {'emailOrUsername': emailOrUsername, 'password': password});
+
+  Future<Map<String, dynamic>> googleAuth(String idToken) =>
+      _post('/auth/google', {'idToken': idToken});
 
   Future<Map<String, dynamic>> refreshToken(String token) =>
       _post('/auth/refresh', {'refreshToken': token});
@@ -49,12 +53,30 @@ class ApiService {
   Future<Map<String, dynamic>> updateProfile(FormData data) =>
       _putFormData('/auth/profile', data);
 
+  Future<Map<String, dynamic>> forgotPassword(String email) =>
+      _post('/auth/forgot-password', {'email': email});
+
+  Future<Map<String, dynamic>> sendOTP(String email) =>
+      _post('/auth/send-otp', {'email': email});
+
+  Future<Map<String, dynamic>> verifyOTP(String email, String otp) =>
+      _post('/auth/verify-otp', {'email': email, 'otp': otp});
+
+  Future<Map<String, dynamic>> resetPasswordWithOTP(
+          String email, String otp, String newPassword) =>
+      _post('/auth/reset-password-otp', {
+        'email': email,
+        'otp': otp,
+        'newPassword': newPassword,
+      });
+
   // ─── Posts ──────────────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> getFeed({int page = 1}) =>
       _get('/posts/feed', {'page': page});
 
   Future<Map<String, dynamic>> getExplore({int page = 1, String? category}) =>
-      _get('/posts/explore', {'page': page, if (category != null) 'category': category});
+      _get('/posts/explore',
+          {'page': page, if (category != null) 'category': category});
 
   Future<Map<String, dynamic>> getReels({int page = 1}) =>
       _get('/posts/reels', {'page': page});
@@ -66,23 +88,25 @@ class ApiService {
 
   Future<Map<String, dynamic>> getPost(String id) => _get('/posts/$id');
 
-  Future<Map<String, dynamic>> toggleLike(String id) => _post('/posts/$id/like', {});
+  Future<Map<String, dynamic>> toggleLike(String id) =>
+      _post('/posts/$id/like', {});
 
-  Future<Map<String, dynamic>> toggleSave(String id) => _post('/posts/$id/save', {});
+  Future<Map<String, dynamic>> toggleSave(String id) =>
+      _post('/posts/$id/save', {});
 
   Future<Map<String, dynamic>> getComments(String id, {int page = 1}) =>
       _get('/posts/$id/comments', {'page': page});
 
-  Future<Map<String, dynamic>> addComment(String id, String text, {String? parentId}) =>
-      _post('/posts/$id/comments', {
-        'text': text,
-        if (parentId != null) 'parentCommentId': parentId
-      });
+  Future<Map<String, dynamic>> addComment(String id, String text,
+          {String? parentId}) =>
+      _post('/posts/$id/comments',
+          {'text': text, if (parentId != null) 'parentCommentId': parentId});
 
   Future<Map<String, dynamic>> getAICaption(String postId) =>
       _post('/posts/$postId/ai-caption', {});
 
-  Future<Map<String, dynamic>> getAIHashtags(String caption, {String? imageUrl}) =>
+  Future<Map<String, dynamic>> getAIHashtags(String caption,
+          {String? imageUrl}) =>
       _post('/posts/ai-hashtags', {
         'caption': caption,
         if (imageUrl != null) 'imageUrl': imageUrl,
@@ -94,7 +118,8 @@ class ApiService {
   Future<Map<String, dynamic>> getProfile(String username) =>
       _get('/users/$username');
 
-  Future<Map<String, dynamic>> getUserPosts(String username, {int page = 1, String type = 'post'}) =>
+  Future<Map<String, dynamic>> getUserPosts(String username,
+          {int page = 1, String type = 'post'}) =>
       _get('/users/$username/posts', {'page': page, 'type': type});
 
   Future<Map<String, dynamic>> toggleFollow(String userId) =>
@@ -123,7 +148,8 @@ class ApiService {
   Future<Map<String, dynamic>> getMessages(String convId, {int page = 1}) =>
       _get('/conversations/$convId/messages', {'page': page});
 
-  Future<Map<String, dynamic>> sendMessage(String convId, Map<String, dynamic> data) =>
+  Future<Map<String, dynamic>> sendMessage(
+          String convId, Map<String, dynamic> data) =>
       _post('/conversations/$convId/messages', data);
 
   Future<Map<String, dynamic>> getAISuggestions(String convId) =>
@@ -138,24 +164,28 @@ class ApiService {
 
   Future<Map<String, dynamic>> getUnreadCount() => _get('/notifications/count');
 
-  Future<void> markAllNotificationsRead() => _put('/notifications/mark-read', {});
+  Future<void> markAllNotificationsRead() =>
+      _put('/notifications/mark-read', {});
 
   // ─── Search ─────────────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> search(String q, {String type = 'all'}) =>
       _get('/search', {'q': q, 'type': type});
 
-  Future<Map<String, dynamic>> getTrendingHashtags() => _get('/search/trending');
+  Future<Map<String, dynamic>> getTrendingHashtags() =>
+      _get('/search/trending');
 
   Future<Map<String, dynamic>> getHashtagPosts(String tag, {int page = 1}) =>
       _get('/search/hashtag/$tag', {'page': page});
 
   // ─── HTTP helpers ──────────────────────────────────────────────────────────
-  Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? params]) async {
+  Future<Map<String, dynamic>> _get(String path,
+      [Map<String, dynamic>? params]) async {
     final res = await _dio.get(path, queryParameters: params);
     return res.data;
   }
 
-  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> _post(
+      String path, Map<String, dynamic> data) async {
     final res = await _dio.post(path, data: data);
     return res.data;
   }
@@ -165,7 +195,8 @@ class ApiService {
     return res.data;
   }
 
-  Future<Map<String, dynamic>> _put(String path, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> _put(
+      String path, Map<String, dynamic> data) async {
     final res = await _dio.put(path, data: data);
     return res.data;
   }
@@ -189,7 +220,8 @@ class _AuthInterceptor extends Interceptor {
   _AuthInterceptor(this._dio, this._storage);
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+      RequestOptions options, RequestInterceptorHandler handler) async {
     final token = await _storage.read(key: 'accessToken');
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -207,7 +239,8 @@ class _AuthInterceptor extends Interceptor {
         final refreshToken = await _storage.read(key: 'refreshToken');
         if (refreshToken == null) throw Exception('No refresh token');
 
-        final res = await _dio.post('/auth/refresh', data: {'refreshToken': refreshToken});
+        final res = await _dio
+            .post('/auth/refresh', data: {'refreshToken': refreshToken});
         final newToken = res.data['accessToken'];
         await _storage.write(key: 'accessToken', value: newToken);
 

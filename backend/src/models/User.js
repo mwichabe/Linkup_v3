@@ -96,6 +96,12 @@ const userSchema = new mongoose.Schema({
   // Suggested
   suggestedHidden: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   
+  // Social Authentication
+  socialAuth: {
+    googleId: String,
+    provider: String,
+  },
+  
 }, { timestamps: true });
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────

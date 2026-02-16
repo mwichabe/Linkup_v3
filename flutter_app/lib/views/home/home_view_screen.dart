@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:linkup/views/messages/messages_view.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/app_controllers.dart';
 import '../../controllers/auth_controller.dart';
@@ -30,11 +31,16 @@ class HomeView extends StatelessWidget {
                             : _StoriesRow(stories: ctrl.stories),
                       ),
                       const SliverToBoxAdapter(
-                        child: Divider(color: LinkUpColors.divider, height: 0.5, thickness: 0.5),
+                        child: Divider(
+                            color: LinkUpColors.divider,
+                            height: 0.5,
+                            thickness: 0.5),
                       ),
                       // Posts
                       if (ctrl.error != null)
-                        SliverFillRemaining(child: _ErrorState(message: ctrl.error!, onRetry: ctrl.loadFeed))
+                        SliverFillRemaining(
+                            child: _ErrorState(
+                                message: ctrl.error!, onRetry: ctrl.loadFeed))
                       else if (ctrl.posts.isEmpty && !ctrl.isLoading)
                         const SliverFillRemaining(child: _EmptyFeed())
                       else
@@ -60,7 +66,8 @@ class HomeView extends StatelessWidget {
                                 onSave: () => ctrl.toggleSave(post['_id']),
                               );
                             },
-                            childCount: ctrl.posts.length + (ctrl.hasMore ? 1 : 0),
+                            childCount:
+                                ctrl.posts.length + (ctrl.hasMore ? 1 : 0),
                           ),
                         ),
                       const SliverToBoxAdapter(child: SizedBox(height: 80)),
@@ -191,7 +198,9 @@ class _AddStoryItem extends StatelessWidget {
               radius: 30,
               backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
               backgroundColor: LinkUpColors.surfaceVariant,
-              child: avatar.isEmpty ? const Icon(Icons.person, color: LinkUpColors.textTertiary) : null,
+              child: avatar.isEmpty
+                  ? const Icon(Icons.person, color: LinkUpColors.textTertiary)
+                  : null,
             ),
             Positioned(
               bottom: 0,
@@ -250,11 +259,14 @@ class _StoryItem extends StatelessWidget {
                 ),
                 child: CircleAvatar(
                   radius: 27,
-                  backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                  backgroundImage:
+                      avatar.isNotEmpty ? NetworkImage(avatar) : null,
                   backgroundColor: LinkUpColors.surfaceVariant,
                   child: avatar.isEmpty
-                      ? Text(username.isNotEmpty ? username[0].toUpperCase() : '?',
-                          style: const TextStyle(color: LinkUpColors.textPrimary))
+                      ? Text(
+                          username.isNotEmpty ? username[0].toUpperCase() : '?',
+                          style:
+                              const TextStyle(color: LinkUpColors.textPrimary))
                       : null,
                 ),
               ),
@@ -265,7 +277,8 @@ class _StoryItem extends StatelessWidget {
             width: 62,
             child: Text(
               username,
-              style: const TextStyle(color: LinkUpColors.textPrimary, fontSize: 10),
+              style: const TextStyle(
+                  color: LinkUpColors.textPrimary, fontSize: 10),
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
             ),
@@ -281,13 +294,15 @@ class _PostCard extends StatefulWidget {
   final Map<String, dynamic> post;
   final VoidCallback onLike;
   final VoidCallback onSave;
-  const _PostCard({required this.post, required this.onLike, required this.onSave});
+  const _PostCard(
+      {required this.post, required this.onLike, required this.onSave});
 
   @override
   State<_PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixin {
+class _PostCardState extends State<_PostCard>
+    with SingleTickerProviderStateMixin {
   late AnimationController _heartCtrl;
   late Animation<double> _heartScale;
   bool _showHeart = false;
@@ -302,18 +317,23 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
     );
     _heartScale = TweenSequence([
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: 1.4).chain(CurveTween(curve: Curves.elasticOut)),
+        tween: Tween(begin: 0.0, end: 1.4)
+            .chain(CurveTween(curve: Curves.elasticOut)),
         weight: 60,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.4, end: 0.0).chain(CurveTween(curve: Curves.easeIn)),
+        tween:
+            Tween(begin: 1.4, end: 0.0).chain(CurveTween(curve: Curves.easeIn)),
         weight: 40,
       ),
     ]).animate(_heartCtrl);
   }
 
   @override
-  void dispose() { _heartCtrl.dispose(); super.dispose(); }
+  void dispose() {
+    _heartCtrl.dispose();
+    super.dispose();
+  }
 
   void _doubleTap() {
     if (!(widget.post['isLiked'] == true)) widget.onLike();
@@ -335,7 +355,8 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
     final commentsCount = post['commentsCount'] ?? 0;
     final caption = post['caption'] as String? ?? '';
     final location = post['location']?['name'] as String?;
-    final createdAt = DateTime.tryParse(post['createdAt'] ?? '') ?? DateTime.now();
+    final createdAt =
+        DateTime.tryParse(post['createdAt'] ?? '') ?? DateTime.now();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,7 +384,9 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
                       ),
                       child: CircleAvatar(
                         radius: 15,
-                        backgroundImage: (author['avatar']?['url'] as String?)?.isNotEmpty == true
+                        backgroundImage: (author['avatar']?['url'] as String?)
+                                    ?.isNotEmpty ==
+                                true
                             ? NetworkImage(author['avatar']['url'] as String)
                             : null,
                         backgroundColor: LinkUpColors.surfaceVariant,
@@ -395,22 +418,28 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
-                                colors: [LinkUpColors.primary, LinkUpColors.secondary],
+                                colors: [
+                                  LinkUpColors.primary,
+                                  LinkUpColors.secondary
+                                ],
                               ),
                             ),
-                            child: const Icon(Icons.check, size: 9, color: Colors.white),
+                            child: const Icon(Icons.check,
+                                size: 9, color: Colors.white),
                           ),
                         ],
                       ],
                     ),
                     if (location != null)
                       Text(location,
-                          style: const TextStyle(color: LinkUpColors.textSecondary, fontSize: 11)),
+                          style: const TextStyle(
+                              color: LinkUpColors.textSecondary, fontSize: 11)),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.more_horiz, color: LinkUpColors.textPrimary),
+                icon: const Icon(Icons.more_horiz,
+                    color: LinkUpColors.textPrimary),
                 onPressed: () {},
               ),
             ],
@@ -426,14 +455,16 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
                 onDoubleTap: _doubleTap,
                 child: media.length == 1
                     ? AspectRatio(
-                        aspectRatio: (media[0]['aspectRatio'] as double?) ?? 1.0,
+                        aspectRatio:
+                            (media[0]['aspectRatio'] as double?) ?? 1.0,
                         child: _MediaItem(media: media[0]),
                       )
                     : AspectRatio(
                         aspectRatio: 1,
                         child: PageView.builder(
                           itemCount: media.length,
-                          onPageChanged: (p) => setState(() => _currentPage = p),
+                          onPageChanged: (p) =>
+                              setState(() => _currentPage = p),
                           itemBuilder: (_, i) => _MediaItem(media: media[i]),
                         ),
                       ),
@@ -441,7 +472,9 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
               if (_showHeart)
                 ScaleTransition(
                   scale: _heartScale,
-                  child: const Icon(Icons.favorite, color: Colors.white, size: 96,
+                  child: const Icon(Icons.favorite,
+                      color: Colors.white,
+                      size: 96,
                       shadows: [Shadow(blurRadius: 20, color: Colors.black)]),
                 ),
               if (media.length > 1)
@@ -449,14 +482,18 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
                   top: 12,
                   right: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.6),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '${_currentPage + 1}/${media.length}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -471,7 +508,10 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
               _ActionBtn(
                 icon: isLiked ? Icons.favorite : Icons.favorite_border,
                 color: isLiked ? LinkUpColors.like : LinkUpColors.textPrimary,
-                onTap: () { HapticFeedback.lightImpact(); widget.onLike(); },
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onLike();
+                },
               ),
               const SizedBox(width: 16),
               _ActionBtn(icon: Icons.mode_comment_outlined, onTap: () {}),
@@ -480,15 +520,19 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
               const Spacer(),
               if (media.length > 1)
                 Row(
-                  children: List.generate(media.length, (i) => Container(
-                    width: 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i == _currentPage ? LinkUpColors.primary : LinkUpColors.textTertiary,
-                    ),
-                  )),
+                  children: List.generate(
+                      media.length,
+                      (i) => Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i == _currentPage
+                                  ? LinkUpColors.primary
+                                  : LinkUpColors.textTertiary,
+                            ),
+                          )),
                 ),
               const Spacer(),
               _ActionBtn(
@@ -528,7 +572,8 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
                 ),
                 TextSpan(
                   text: caption,
-                  style: const TextStyle(color: LinkUpColors.textPrimary, fontSize: 13),
+                  style: const TextStyle(
+                      color: LinkUpColors.textPrimary, fontSize: 13),
                 ),
               ]),
             ),
@@ -542,7 +587,8 @@ class _PostCardState extends State<_PostCard> with SingleTickerProviderStateMixi
               onTap: () {},
               child: Text(
                 'View all ${Lu.count(commentsCount)} comments',
-                style: const TextStyle(color: LinkUpColors.textSecondary, fontSize: 13),
+                style: const TextStyle(
+                    color: LinkUpColors.textSecondary, fontSize: 13),
               ),
             ),
           ),
@@ -576,8 +622,10 @@ class _MediaItem extends StatelessWidget {
     final type = media['type'] as String? ?? 'image';
 
     if (url.isEmpty) {
-      return Container(color: LinkUpColors.surfaceVariant,
-          child: const Icon(Icons.broken_image, color: LinkUpColors.textTertiary));
+      return Container(
+          color: LinkUpColors.surfaceVariant,
+          child:
+              const Icon(Icons.broken_image, color: LinkUpColors.textTertiary));
     }
 
     return Image.network(
@@ -598,7 +646,8 @@ class _MediaItem extends StatelessWidget {
             ),
       errorBuilder: (_, __, ___) => Container(
         color: LinkUpColors.surfaceVariant,
-        child: const Icon(Icons.broken_image, color: LinkUpColors.textTertiary, size: 32),
+        child: const Icon(Icons.broken_image,
+            color: LinkUpColors.textTertiary, size: 32),
       ),
     );
   }
@@ -608,7 +657,8 @@ class _ActionBtn extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback? onTap;
-  const _ActionBtn({required this.icon, this.color = LinkUpColors.textPrimary, this.onTap});
+  const _ActionBtn(
+      {required this.icon, this.color = LinkUpColors.textPrimary, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -643,15 +693,20 @@ class _PostSkeleton extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(width: 36, height: 36, decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: LinkUpColors.surfaceVariant,
-              )),
+              Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: LinkUpColors.surfaceVariant,
+                  )),
               const SizedBox(width: 10),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(width: 120, height: 10, color: LinkUpColors.surfaceVariant),
+                Container(
+                    width: 120, height: 10, color: LinkUpColors.surfaceVariant),
                 const SizedBox(height: 4),
-                Container(width: 80, height: 8, color: LinkUpColors.surfaceVariant),
+                Container(
+                    width: 80, height: 8, color: LinkUpColors.surfaceVariant),
               ]),
             ],
           ),
@@ -659,12 +714,18 @@ class _PostSkeleton extends StatelessWidget {
         Container(height: 300, color: LinkUpColors.surfaceVariant),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 80, height: 10, color: LinkUpColors.surfaceVariant),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+                width: 80, height: 10, color: LinkUpColors.surfaceVariant),
             const SizedBox(height: 8),
-            Container(width: double.infinity, height: 10, color: LinkUpColors.surfaceVariant),
+            Container(
+                width: double.infinity,
+                height: 10,
+                color: LinkUpColors.surfaceVariant),
             const SizedBox(height: 4),
-            Container(width: 200, height: 10, color: LinkUpColors.surfaceVariant),
+            Container(
+                width: 200, height: 10, color: LinkUpColors.surfaceVariant),
           ]),
         ),
       ],
@@ -683,14 +744,19 @@ class _EmptyFeed extends StatelessWidget {
         children: [
           ShaderMask(
             shaderCallback: (b) => LinkUpColors.logoGradient.createShader(b),
-            child: const Icon(Icons.photo_library_outlined, size: 72, color: Colors.white),
+            child: const Icon(Icons.photo_library_outlined,
+                size: 72, color: Colors.white),
           ),
           const SizedBox(height: 16),
           const Text('Your feed is empty',
-              style: TextStyle(color: LinkUpColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600)),
+              style: TextStyle(
+                  color: LinkUpColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           const Text('Follow people to see their posts here',
-              style: TextStyle(color: LinkUpColors.textSecondary, fontSize: 14)),
+              style:
+                  TextStyle(color: LinkUpColors.textSecondary, fontSize: 14)),
         ],
       ),
     );
@@ -708,9 +774,12 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.wifi_off_outlined, size: 48, color: LinkUpColors.textTertiary),
+          const Icon(Icons.wifi_off_outlined,
+              size: 48, color: LinkUpColors.textTertiary),
           const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: LinkUpColors.textSecondary, fontSize: 14),
+          Text(message,
+              style: const TextStyle(
+                  color: LinkUpColors.textSecondary, fontSize: 14),
               textAlign: TextAlign.center),
           const SizedBox(height: 16),
           GestureDetector(
@@ -724,7 +793,8 @@ class _ErrorState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text('Try again',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
             ),
           ),
         ],
@@ -734,4 +804,4 @@ class _ErrorState extends StatelessWidget {
 }
 
 // Imports for MessagesView used in home
-import '../../views/messages/messages_view.dart';
+//

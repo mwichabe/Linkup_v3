@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../theme/app_theme.dart';
+import 'forgot_password_screen.dart';
+import 'otp_verification_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -10,15 +13,20 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
+class _AuthScreenState extends State<AuthScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tab;
   @override
   void initState() {
     super.initState();
     _tab = TabController(length: 2, vsync: this);
   }
+
   @override
-  void dispose() { _tab.dispose(); super.dispose(); }
+  void dispose() {
+    _tab.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +44,8 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               indicatorWeight: 2,
               labelColor: LinkUpColors.textPrimary,
               unselectedLabelColor: LinkUpColors.textTertiary,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              labelStyle:
+                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
               tabs: const [Tab(text: 'Log In'), Tab(text: 'Sign Up')],
             ),
             Expanded(
@@ -98,12 +107,32 @@ class _LoginFormState extends State<_LoginForm> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
+  bool _rememberMe = false;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
+  }
+
+  void _handleAppleLogin() {
+    // TODO: Implement Apple Sign In
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Apple Sign In coming soon!')),
+    );
+  }
+
+  void _handleGoogleLogin() async {
+    final auth = context.read<AuthController>();
+    final success = await auth.signInWithGoogle();
+
+    if (success) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/home',
+        (route) => false,
+      );
+    }
   }
 
   @override
@@ -120,7 +149,15 @@ class _LoginFormState extends State<_LoginForm> {
                 controller: _emailCtrl,
                 hint: 'Username, email or phone',
                 icon: Icons.person_outline,
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                validator: (v) {
+                  if (v!.isEmpty) return 'Required';
+                  if (v.contains('@') &&
+                      !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                          .hasMatch(v)) {
+                    return 'Invalid email format';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
               _Field(
@@ -130,22 +167,52 @@ class _LoginFormState extends State<_LoginForm> {
                 obscure: _obscure,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                     color: LinkUpColors.textTertiary,
                     size: 20,
                   ),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),
-                validator: (v) => v!.isEmpty ? 'Required' : null,
+                validator: (v) {
+                  if (v!.isEmpty) return 'Required';
+                  if (v.length < 8)
+                    return 'Password must be at least 8 characters';
+                  return null;
+                },
               ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {},
-                  child: const Text('Forgot password?',
-                      style: TextStyle(color: LinkUpColors.primary, fontSize: 13)),
-                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Checkbox(
+                    value: _rememberMe,
+                    onChanged: (value) =>
+                        setState(() => _rememberMe = value ?? false),
+                    activeColor: LinkUpColors.primary,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  const Text(
+                    'Remember me',
+                    style: TextStyle(
+                      color: LinkUpColors.textSecondary,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const ForgotPasswordScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text('Forgot password?',
+                        style: TextStyle(
+                            color: LinkUpColors.primary, fontSize: 13)),
+                  ),
+                ],
               ),
               if (auth.error != null) ...[
                 Container(
@@ -153,14 +220,18 @@ class _LoginFormState extends State<_LoginForm> {
                   decoration: BoxDecoration(
                     color: LinkUpColors.error.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: LinkUpColors.error.withOpacity(0.3)),
+                    border:
+                        Border.all(color: LinkUpColors.error.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline, color: LinkUpColors.error, size: 16),
+                      const Icon(Icons.error_outline,
+                          color: LinkUpColors.error, size: 16),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(auth.error!,
-                          style: const TextStyle(color: LinkUpColors.error, fontSize: 13))),
+                      Expanded(
+                          child: Text(auth.error!,
+                              style: const TextStyle(
+                                  color: LinkUpColors.error, fontSize: 13))),
                     ],
                   ),
                 ),
@@ -171,13 +242,25 @@ class _LoginFormState extends State<_LoginForm> {
                 isLoading: auth.isLoading,
                 onTap: () async {
                   if (!_formKey.currentState!.validate()) return;
-                  await auth.login(_emailCtrl.text.trim(), _passCtrl.text);
+
+                  final success =
+                      await auth.login(_emailCtrl.text.trim(), _passCtrl.text);
+
+                  if (success) {
+                    Navigator.of(context).pushNamedAndRemoveUntil(
+                      '/home',
+                      (route) => false,
+                    );
+                  }
                 },
               ),
               const SizedBox(height: 24),
               const _OrDivider(),
               const SizedBox(height: 20),
-              _SocialLogin(),
+              _SocialLogin(
+                onAppleLogin: _handleAppleLogin,
+                onGoogleLogin: _handleGoogleLogin,
+              ),
             ],
           ),
         ),
@@ -200,6 +283,34 @@ class _RegisterFormState extends State<_RegisterForm> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _userCtrl.dispose();
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  void _handleAppleLogin() {
+    // TODO: Implement Apple Sign In
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Apple Sign In coming soon!')),
+    );
+  }
+
+  void _handleGoogleLogin() async {
+    final auth = context.read<AuthController>();
+    final success = await auth.signInWithGoogle();
+
+    if (success) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/home',
+        (route) => false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +355,9 @@ class _RegisterFormState extends State<_RegisterForm> {
                 obscure: _obscure,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                     color: LinkUpColors.textTertiary,
                     size: 20,
                   ),
@@ -261,28 +374,50 @@ class _RegisterFormState extends State<_RegisterForm> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(auth.error!,
-                      style: const TextStyle(color: LinkUpColors.error, fontSize: 13)),
+                      style: const TextStyle(
+                          color: LinkUpColors.error, fontSize: 13)),
                 ),
                 const SizedBox(height: 12),
               ],
               _GradientButton(
-                label: auth.isLoading ? 'Creating account...' : 'Create Account',
+                label:
+                    auth.isLoading ? 'Creating account...' : 'Create Account',
                 isLoading: auth.isLoading,
                 onTap: () async {
                   if (!_formKey.currentState!.validate()) return;
-                  await auth.register(
+
+                  final success = await auth.register(
                     _userCtrl.text.trim(),
                     _emailCtrl.text.trim(),
                     _passCtrl.text,
                     _nameCtrl.text.trim(),
                   );
+
+                  if (success) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => OTPVerificationScreen(
+                          email: _emailCtrl.text.trim(),
+                          isRegistration: true,
+                        ),
+                      ),
+                    );
+                  }
                 },
+              ),
+              const SizedBox(height: 24),
+              const _OrDivider(),
+              const SizedBox(height: 20),
+              _SocialLogin(
+                onAppleLogin: _handleAppleLogin,
+                onGoogleLogin: _handleGoogleLogin,
               ),
               const SizedBox(height: 16),
               Text.rich(
                 TextSpan(
                   text: 'By signing up, you agree to our ',
-                  style: const TextStyle(color: LinkUpColors.textTertiary, fontSize: 12),
+                  style: const TextStyle(
+                      color: LinkUpColors.textTertiary, fontSize: 12),
                   children: [
                     TextSpan(
                       text: 'Terms of Service',
@@ -349,7 +484,8 @@ class _Field extends StatelessWidget {
         ),
         prefixIcon: Icon(icon, color: LinkUpColors.textTertiary, size: 20),
         suffixIcon: suffixIcon,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       ),
     );
   }
@@ -420,7 +556,8 @@ class _OrDivider extends StatelessWidget {
         Expanded(child: Divider(color: LinkUpColors.divider)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('or', style: TextStyle(color: LinkUpColors.textTertiary, fontSize: 13)),
+          child: Text('or',
+              style: TextStyle(color: LinkUpColors.textTertiary, fontSize: 13)),
         ),
         Expanded(child: Divider(color: LinkUpColors.divider)),
       ],
@@ -429,38 +566,62 @@ class _OrDivider extends StatelessWidget {
 }
 
 class _SocialLogin extends StatelessWidget {
+  final VoidCallback? onAppleLogin;
+  final VoidCallback? onGoogleLogin;
+  const _SocialLogin({
+    this.onAppleLogin,
+    this.onGoogleLogin,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _SocialBtn(icon: '🍎', label: 'Apple'),
+        _SocialBtn(
+            icon: Image.asset('assets/images/icons/apple.png',
+                width: 20, height: 20),
+            label: 'Apple',
+            onTap: onAppleLogin),
         const SizedBox(width: 16),
-        _SocialBtn(icon: '🔵', label: 'Google'),
-        const SizedBox(width: 16),
-        _SocialBtn(icon: '📘', label: 'Facebook'),
+        _SocialBtn(
+            icon: Image.asset('assets/images/icons/google.png',
+                width: 20, height: 20),
+            label: 'Google',
+            onTap: onGoogleLogin),
       ],
     );
   }
 }
 
 class _SocialBtn extends StatelessWidget {
-  final String icon;
+  final Widget icon;
   final String label;
-  const _SocialBtn({required this.icon, required this.label});
+  final VoidCallback? onTap;
+  const _SocialBtn({required this.icon, required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {},
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
           border: Border.all(color: LinkUpColors.divider),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text('$icon  $label',
-            style: const TextStyle(color: LinkUpColors.textSecondary, fontSize: 13)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                  color: LinkUpColors.textSecondary, fontSize: 13),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -5,6 +5,15 @@ const crypto = require('crypto');
 const logger = require('../utils/logger');
 const { uploadToCloudinary } = require('../config/cloudinary');
 const fs = require('fs');
+const emailService = require('../services/emailService');
+const { OAuth2Client } = require('google-auth-library');
+
+// Initialize Google OAuth client
+const googleClient = new OAuth2Client(
+  process.env.GOOGLE_CLIENT_ID,
+  process.env.GOOGLE_CLIENT_SECRET,
+  'postmessage'
+);
 
 // Helper: send token response
 const sendTokens = (user, statusCode, res) => {
@@ -43,8 +52,16 @@ exports.register = async (req, res) => {
   // Create default saved collection
   await SavedCollection.create({ user: user._id, name: 'All Posts', isDefault: true });
 
-  // TODO: Send verification email
-  // await emailService.sendVerificationEmail(user);
+  // Generate and send verification email
+  const otp = user.generateOTP();
+  await user.save();
+  
+  try {
+    await emailService.sendOTPEmail(user, otp);
+  } catch (emailError) {
+    logger.error('Failed to send verification email:', emailError);
+    // Don't fail registration if email fails
+  }
 
   logger.info(`New user registered: ${username}`);
   sendTokens(user, 201, res);
@@ -118,17 +135,28 @@ exports.logout = async (req, res) => {
 // ─── POST /auth/send-otp ──────────────────────────────────────────────────────
 exports.sendOTP = async (req, res) => {
   const { email } = req.body;
-  const user = await User.findOne({ email });
-  if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-  const otp = user.generateOTP();
-  await user.save({ validateBeforeSave: false });
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email is required' });
+  }
 
-  // TODO: Send OTP email
-  // await emailService.sendOTP(email, otp);
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
 
-  logger.info(`OTP sent to ${email}: ${otp}`); // Remove in production
-  res.json({ success: true, message: 'OTP sent to email' });
+    const otp = user.generateOTP();
+    await user.save();
+
+    await emailService.sendOTPEmail(user, otp);
+
+    logger.info(`OTP sent to ${email}`);
+    res.json({ success: true, message: 'OTP sent successfully' });
+  } catch (error) {
+    logger.error('Error sending OTP:', error);
+    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+  }
 };
 
 // ─── POST /auth/verify-otp ────────────────────────────────────────────────────
@@ -150,16 +178,29 @@ exports.verifyOTP = async (req, res) => {
 
 // ─── POST /auth/forgot-password ───────────────────────────────────────────────
 exports.forgotPassword = async (req, res) => {
-  const user = await User.findOne({ email: req.body.email });
-  if (!user) return res.status(404).json({ success: false, message: 'No user with that email' });
+  const { email } = req.body;
 
-  const resetToken = crypto.randomBytes(32).toString('hex');
-  user.passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-  user.passwordResetExpires = Date.now() + 10 * 60 * 1000;
-  await user.save({ validateBeforeSave: false });
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email is required' });
+  }
 
-  // TODO: Send reset email with resetToken
-  res.json({ success: true, message: 'Password reset link sent to email' });
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const otp = user.generateOTP();
+    await user.save();
+
+    await emailService.sendPasswordResetOTPEmail(user, otp);
+
+    logger.info(`Password reset OTP sent to ${email}`);
+    res.json({ success: true, message: 'Password reset OTP sent successfully' });
+  } catch (error) {
+    logger.error('Error sending password reset OTP:', error);
+    res.status(500).json({ success: false, message: 'Failed to send password reset OTP' });
+  }
 };
 
 // ─── POST /auth/reset-password ────────────────────────────────────────────────
@@ -179,6 +220,62 @@ exports.resetPassword = async (req, res) => {
   await user.save();
 
   sendTokens(user, 200, res);
+};
+
+// ─── POST /auth/reset-password-otp ───────────────────────────────────────
+exports.resetPasswordWithOTP = async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+
+  // Validate input
+  if (!email || !otp || !newPassword) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Email, OTP, and new password are required' 
+    });
+  }
+
+  if (newPassword.length < 8) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Password must be at least 8 characters long' 
+    });
+  }
+
+  // Find user with valid OTP
+  const user = await User.findOne({ 
+    email, 
+    otp, 
+    otpExpires: { $gt: Date.now() } 
+  });
+
+  if (!user) {
+    return res.status(400).json({ 
+      success: false, 
+      message: 'Invalid or expired OTP' 
+    });
+  }
+
+  try {
+    // Update password and clear OTP
+    user.password = newPassword;
+    user.otp = undefined;
+    user.otpExpires = undefined;
+    user.refreshTokens = []; // Invalidate all sessions
+    await user.save();
+
+    logger.info(`Password reset successfully for user: ${email}`);
+    
+    res.json({ 
+      success: true, 
+      message: 'Password reset successfully. Please login with your new password.' 
+    });
+  } catch (error) {
+    logger.error('Error resetting password:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to reset password' 
+    });
+  }
 };
 
 // ─── GET /auth/me ─────────────────────────────────────────────────────────────
@@ -224,4 +321,72 @@ exports.updatePrivacy = async (req, res) => {
 
   const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true });
   res.json({ success: true, user: user.toPublicJSON() });
+};
+
+// ─── POST /auth/google ───────────────────────────────────────────────────────
+exports.googleAuth = async (req, res) => {
+  const { idToken } = req.body;
+
+  if (!idToken) {
+    return res.status(400).json({ success: false, message: 'Google ID token is required' });
+  }
+
+  try {
+    // Verify Google ID token
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    const { sub: googleId, email, name, picture } = payload;
+
+    // Check if user exists
+    let user = await User.findOne({ 
+      $or: [
+        { email },
+        { 'socialAuth.googleId': googleId }
+      ]
+    });
+
+    if (!user) {
+      // Create new user
+      user = await User.create({
+        username: email.split('@')[0] + '_' + Math.random().toString(36).substring(7),
+        email,
+        displayName: name,
+        avatar: picture,
+        isEmailVerified: true,
+        socialAuth: {
+          googleId,
+          provider: 'google'
+        },
+        password: crypto.randomBytes(32).toString('hex'), // Random password for Google users
+      });
+
+      // Create default saved collection
+      await SavedCollection.create({ user: user._id, name: 'All Posts', isDefault: true });
+
+      logger.info(`New Google user registered: ${email}`);
+    } else if (!user.socialAuth?.googleId) {
+      // Link Google account to existing user
+      user.socialAuth = user.socialAuth || {};
+      user.socialAuth.googleId = googleId;
+      user.socialAuth.provider = 'google';
+      if (!user.avatar && picture) {
+        user.avatar = picture;
+      }
+      await user.save();
+      logger.info(`Google account linked to existing user: ${email}`);
+    }
+
+    sendTokens(user, 200, res);
+  } catch (error) {
+    logger.error('Google auth error:', error);
+    res.status(400).json({ 
+      success: false, 
+      message: 'Failed to authenticate with Google',
+      error: error.message 
+    });
+  }
 };

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SocketService extends ChangeNotifier {
-  static const String _serverUrl = 'http://10.0.2.2:5000';
+  static const String _serverUrl = 'https://linkupv3-backend.onrender.com';
   // static const String _serverUrl = 'https://api.linkup.app';
 
   IO.Socket? _socket;
@@ -19,14 +19,16 @@ class SocketService extends ChangeNotifier {
     final token = await _storage.read(key: 'accessToken');
     if (token == null) return;
 
-    _socket = IO.io(_serverUrl, IO.OptionBuilder()
-        .setTransports(['websocket'])
-        .setAuth({'token': token})
-        .enableAutoConnect()
-        .enableReconnection()
-        .setReconnectionDelay(1000)
-        .setReconnectionAttempts(5)
-        .build());
+    _socket = IO.io(
+        _serverUrl,
+        IO.OptionBuilder()
+            .setTransports(['websocket'])
+            .setAuth({'token': token})
+            .enableAutoConnect()
+            .enableReconnection()
+            .setReconnectionDelay(1000)
+            .setReconnectionAttempts(5)
+            .build());
 
     _socket!.onConnect((_) {
       _isConnected = true;
@@ -79,8 +81,9 @@ class SocketService extends ChangeNotifier {
   void stopTyping(String conversationId) =>
       emit('typing_stop', {'conversationId': conversationId});
 
-  void markMessageRead(String messageId, String conversationId) =>
-      emit('message_read', {'messageId': messageId, 'conversationId': conversationId});
+  void markMessageRead(String messageId, String conversationId) => emit(
+      'message_read',
+      {'messageId': messageId, 'conversationId': conversationId});
 
   void viewStory(String storyId, String authorId) =>
       emit('story_viewed', {'storyId': storyId, 'authorId': authorId});
