@@ -77,7 +77,10 @@ class AuthController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      debugPrint('Login error caught: $e');
+      debugPrint('Login error type: ${e.runtimeType}');
       _error = _parseError(e);
+      debugPrint('Parsed error: $_error');
       notifyListeners();
       return false;
     } finally {
@@ -256,15 +259,31 @@ class AuthController extends ChangeNotifier {
   }
 
   String _parseError(dynamic e) {
+    debugPrint('🔴 Raw error in _parseError: $e');
+    debugPrint('🔴 Error type: ${e.runtimeType}');
+
     if (e is Exception) {
       final msg = e.toString();
+      debugPrint('🔴 Exception message: $msg');
+
       if (msg.contains('message')) {
         final start = msg.indexOf('"message":"') + 11;
         final end = msg.indexOf('"', start);
-        if (start > 10 && end > start) return msg.substring(start, end);
+        debugPrint('🔴 Message start index: $start, end index: $end');
+
+        if (start > 10 && end > start) {
+          final parsedMessage = msg.substring(start, end);
+          debugPrint('🔴 Successfully parsed message: $parsedMessage');
+          return parsedMessage;
+        }
       }
+
+      debugPrint('🔴 Could not parse message, returning default error');
       return 'Something went wrong. Please try again.';
     }
+
+    debugPrint(
+        '🔴 Error is not an Exception, returning toString: ${e.toString()}');
     return e.toString();
   }
 }

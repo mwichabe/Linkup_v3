@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
@@ -17,7 +18,7 @@ class ApiService {
     _dio = Dio(BaseOptions(
       baseUrl: _baseUrl,
       connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(minutes: 5),
       headers: {'Content-Type': 'application/json'},
     ));
 
@@ -78,7 +79,7 @@ class ApiService {
       _get('/posts/explore',
           {'page': page, if (category != null) 'category': category});
 
-  Future<Map<String, dynamic>> getReels({int page = 1}) =>
+  Future<Map<String, dynamic>> getPostReels({int page = 1}) =>
       _get('/posts/reels', {'page': page});
 
   Future<Map<String, dynamic>> getStories() => _get('/posts/stories');
@@ -177,6 +178,42 @@ class ApiService {
   Future<Map<String, dynamic>> getHashtagPosts(String tag, {int page = 1}) =>
       _get('/search/hashtag/$tag', {'page': page});
 
+  // ─── Reels ───────────────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> createReel(FormData formData) =>
+      _postFormData('/reels', formData);
+
+  Future<Map<String, dynamic>> getReels({int page = 1}) =>
+      _get('/reels', {'page': page});
+
+  Future<Map<String, dynamic>> getReel(String id) => _get('/reels/$id');
+
+  Future<Map<String, dynamic>> toggleReelLike(String id) =>
+      _post('/reels/$id/like', {});
+
+  // ─── Stories ─────────────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> createStory(FormData formData) =>
+      _postFormData('/stories', formData);
+
+  Future<Map<String, dynamic>> getAllStories() => _get('/stories');
+
+  Future<Map<String, dynamic>> getUserStories(String username) =>
+      _get('/stories/user/$username');
+
+  Future<Map<String, dynamic>> viewStory(String id) =>
+      _post('/stories/$id/view', {});
+
+  // ─── Live Streams ─────────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> startLiveStream(Map<String, dynamic> data) =>
+      _post('/live/start', data);
+
+  Future<Map<String, dynamic>> endLiveStream(String streamId) =>
+      _post('/live/end', {'streamId': streamId});
+
+  Future<Map<String, dynamic>> getLiveStreams() => _get('/live');
+
+  Future<Map<String, dynamic>> joinLiveStream(String streamId) =>
+      _post('/live/join', {'streamId': streamId});
+
   // ─── HTTP helpers ──────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> _get(String path,
       [Map<String, dynamic>? params]) async {
@@ -191,6 +228,10 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> _postFormData(String path, FormData data) async {
+    debugPrint('FormData to $path');
+    debugPrint('FormData fields: ${data.fields}');
+    debugPrint(
+        'FormData files: ${data.files.map((f) => f.key + ':' + f.value.filename!)}');
     final res = await _dio.post(path, data: data);
     return res.data;
   }

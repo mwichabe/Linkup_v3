@@ -15,6 +15,9 @@ import 'views/notifications/notifications_view.dart';
 import 'views/profile/profile_view.dart';
 import 'views/messages/messages_view.dart';
 import 'views/create/create_post_view.dart';
+import 'views/create/create_reel_view.dart';
+import 'views/create/create_story_view.dart';
+import 'views/create/live_stream_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -473,7 +476,20 @@ class _CreatePostSheet extends StatelessWidget {
                           color: LinkUpColors.textSecondary, fontSize: 12)),
                   onTap: () {
                     Navigator.pop(context);
-                    // TODO: Navigate to create screen
+                    // Navigate to appropriate creation view
+                    final route = switch (options.indexOf(o)) {
+                      0 => MaterialPageRoute(
+                          builder: (_) => const CreatePostView()),
+                      1 => MaterialPageRoute(
+                          builder: (_) => const CreateReelView()),
+                      2 => MaterialPageRoute(
+                          builder: (_) => const CreateStoryView()),
+                      3 => MaterialPageRoute(
+                          builder: (_) => const LiveStreamView()),
+                      _ => MaterialPageRoute(
+                          builder: (_) => const CreatePostView()),
+                    };
+                    Navigator.push(context, route);
                   },
                 )),
             const SizedBox(height: 16),
